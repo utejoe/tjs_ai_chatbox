@@ -1,12 +1,306 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width>, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfcf8">
+  <title>Morrow — AI Chat</title>
+  <style>
+    :root {
+      --ink:#1d2927; --muted:#82908a; --paper:#fcfcf8; --sidebar:#f3f5ef;
+      --green:#2f7159; --green-deep:#245c48; --line:#e7eae5;
+      --sans:"Trebuchet MS", "Segoe UI", sans-serif;
+      --serif:Georgia, "Times New Roman", serif;
+    }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; }
+    body { overflow:hidden; color:var(--ink); background:var(--paper); font-family:var(--sans); }
+    button,textarea,input { font:inherit; }
+    button { color:inherit; cursor:pointer; }
+    button:focus-visible,textarea:focus-visible,input:focus-visible { outline:2px solid #6f9c82; outline-offset:3px; }
+    .app { display:flex; height:100dvh; min-height:520px; }
+    .sidebar { width:254px; flex:none; display:flex; flex-direction:column; padding:18px 13px 12px; background:var(--sidebar); border-right:1px solid #eaede6; }
+    .sidebar-head { height:38px; display:flex; align-items:center; justify-content:space-between; padding:0 5px 0 7px; }
+    .brand { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700; }
+    .brand-mark,.assistant-mark { position:relative; width:25px; height:25px; display:grid; place-items:center; border-radius:9px 9px 9px 3px; background:var(--green); }
+    .brand-mark:before,.assistant-mark:before { content:""; width:9px; height:9px; border:1.6px solid white; border-radius:50%; }
+    .brand-mark:after,.assistant-mark:after { content:""; position:absolute; right:4px; bottom:4px; width:5px; height:5px; border-radius:50%; background:#d3e99e; }
+    .icon-button { width:34px; height:34px; display:grid; place-items:center; border:0; border-radius:8px; background:transparent; color:#64726c; }
+    .icon-button:hover { background:#e8ebe4; }
+    .new-chat-row { height:41px; display:flex; align-items:center; gap:10px; margin-top:25px; padding:0 10px; border:1px solid #e1e6de; border-radius:8px; background:#ffffff80; text-align:left; }
+    .new-chat-row span { flex:1; }
+    .new-chat-row small { color:#9aa39d; }
+    .history { flex:1; overflow:auto; margin-top:29px; }
+    .history-label { margin:0 9px 9px; color:#8a9690; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+    .history-item { width:100%; min-height:36px; overflow:hidden; padding:0 9px; border:0; border-radius:6px; background:transparent; color:#53615b; text-align:left; text-overflow:ellipsis; white-space:nowrap; }
+    .history-item:hover,.history-item.active { background:#e8ece5; color:var(--ink); }
+    .history-empty { margin:8px 9px; color:#929d97; font-size:12px; line-height:1.6; }
+    .sidebar-footer { display:flex; align-items:center; gap:10px; padding:13px 4px 2px; border-top:1px solid #e3e7df; }
+    .avatar { width:31px; height:31px; display:grid; place-items:center; border:1px solid #d5dfd1; border-radius:50%; background:#e5eddf; color:var(--green-deep); font-family:var(--serif); }
+    .profile-copy { display:flex; flex-direction:column; gap:2px; }
+    .profile-copy strong { font-size:12px; }
+    .profile-copy span { color:#8b9690; font-size:11px; }
+
+    .main { min-width:0; flex:1; display:flex; flex-direction:column; }
+    .topbar { height:61px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 27px; border-bottom:1px solid #eff0ec; }
+    .model { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; }
+    .model-dot { width:7px; height:7px; border-radius:50%; background:#71a480; box-shadow:0 0 0 3px #edf3eb; }
+    .model-light { color:#8b9690; font-weight:400; }
+    .local-label { color:#8b9690; font-size:11px; }
+    .mobile-menu,.mobile-close { display:none; }
+
+    .chat-area { min-height:0; flex:1; overflow-y:auto; display:flex; justify-content:center; }
+    .welcome { width:min(660px,calc(100% - 48px)); margin:auto; padding:28px 0; }
+    .welcome-kicker { display:flex; align-items:center; justify-content:center; gap:11px; color:#85918a; font-size:10px; letter-spacing:.08em; text-transform:uppercase; }
+    .kicker-line { width:25px; height:1px; background:#dce3d8; }
+    .welcome h1 { margin:22px 0 13px; font-family:var(--serif); font-size:clamp(42px,5vw,58px); line-height:1.08; text-align:center; font-weight:500; }
+    .welcome h1 em { color:var(--green); }
+    .welcome-copy { max-width:420px; margin:0 auto; color:#74817a; line-height:1.7; text-align:center; }
+    .starter-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:34px; }
+    .starter { min-height:88px; position:relative; display:flex; flex-direction:column; align-items:flex-start; padding:13px 37px 12px 14px; border:1px solid #e8ebe5; border-radius:8px; background:white; text-align:left; transition:.18s ease; }
+    .starter:hover { transform:translateY(-2px); border-color:#c8d8ca; box-shadow:0 8px 20px #293e2a0a; }
+    .starter-icon { width:21px; height:21px; display:grid; place-items:center; margin-bottom:8px; border-radius:6px; background:#edf3e9; color:var(--green); }
+    .starter:nth-child(2) .starter-icon { background:#fff0e8; color:#bb674b; }
+    .starter:nth-child(3) .starter-icon { background:#edf2f7; color:#557a95; }
+    .starter:nth-child(4) .starter-icon { background:#f5f0e2; color:#9c8248; }
+    .starter strong { margin-bottom:3px; font-size:12px; }
+    .starter small { width:100%; overflow:hidden; color:#8a958f; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+    .starter-arrow { position:absolute; top:14px; right:12px; color:#9aa69c; }
+    .welcome-note { display:flex; justify-content:center; align-items:center; gap:7px; margin-top:20px; color:#9aa49d; font-size:11px; }
+
+    .message-list { width:min(730px,calc(100% - 48px)); margin:0 auto; padding:44px 0 48px; }
+    .user-row { display:flex; justify-content:flex-end; margin-bottom:29px; }
+    .user-message { max-width:80%; padding:12px 16px; border:1px solid #e8ebe5; border-radius:16px 16px 4px 16px; background:#f1f3ed; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .assistant-row { display:flex; gap:13px; align-items:flex-start; margin-bottom:34px; }
+    .assistant-content { min-width:0; flex:1; padding-top:2px; }
+    .message-text { color:#35423c; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .thinking { display:flex; gap:4px; height:25px; align-items:center; }
+    .thinking span { width:5px; height:5px; border-radius:50%; background:#80a38b; animation:pulse 1s infinite ease-in-out; }
+    .thinking span:nth-child(2) { animation-delay:.14s; }
+    .thinking span:nth-child(3) { animation-delay:.28s; }
+
+    .composer-wrap { width:min(730px,calc(100% - 48px)); margin:0 auto; padding:0 0 15px; }
+    .error { margin-bottom:9px; padding:10px 12px; border:1px solid #f0d7cb; border-radius:7px; background:#fff8f4; color:#9a513c; font-size:12px; }
+    .composer { padding:12px 12px 9px 16px; border:1px solid #dfe5dc; border-radius:13px; background:white; box-shadow:0 7px 24px #253c2d0b; }
+    .composer:focus-within { border-color:#b7cdbb; box-shadow:0 8px 26px #253c2d12; }
+    textarea { width:100%; min-height:30px; max-height:160px; resize:none; padding:4px 2px 8px; border:0; outline:0; background:transparent; line-height:1.5; }
+    textarea::placeholder { color:#a0aaa3; }
+    .composer-bottom { display:flex; align-items:center; justify-content:flex-end; }
+    .send-group { display:flex; align-items:center; gap:12px; }
+    .model-tag { color:#86928b; font-size:11px; }
+    .send-button { width:32px; height:32px; display:grid; place-items:center; border:0; border-radius:8px; background:var(--green); color:white; font-size:18px; }
+    .send-button:disabled { background:#e7ece5; color:#a5b0a7; cursor:not-allowed; }
+    .disclaimer { margin:10px 0 0; color:#a1aaa4; font-size:10px; text-align:center; }
+    .scrim { display:none; }
+
+    @keyframes pulse { 0%,60%,100% { opacity:.35; transform:translateY(0); } 30% { opacity:1; transform:translateY(-3px); } }
+
+    @media (max-width:760px) {
+      .sidebar { position:fixed; z-index:20; inset:0 auto 0 0; width:min(290px,84vw); transform:translateX(-101%); transition:.22s ease; box-shadow:10px 0 35px #18261c12; }
+      .sidebar.open { transform:translateX(0); }
+      .mobile-close,.mobile-menu { display:grid; }
+      .mobile-close { margin-left:auto; }
+      .scrim { position:fixed; z-index:19; inset:0; display:none; border:0; background:#17241d55; }
+      .scrim.open { display:block; }
+      .topbar { height:55px; padding:0 15px; }
+      .local-label { display:none; }
+      .welcome { width:calc(100% - 36px); }
+      .welcome h1 { font-size:46px; }
+      .starter-grid { gap:8px; }
+      .starter { min-height:91px; padding:11px 26px 10px 11px; }
+      .message-list,.composer-wrap { width:calc(100% - 28px); }
+      .message-list { padding-top:25px; }
+    }
+  </style>
 </head>
 <body>
-    <h1>MY FIRST AI CHAT BOT</h1>
-    <h2>This my first progrom </h2>
+  <main class="app">
+    <button class="scrim" id="scrim" aria-label="Close navigation"></button>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <div class="brand"><span class="brand-mark"></span><span>morrow</span></div>
+        <button class="icon-button mobile-close" id="closeSidebar" aria-label="Close sidebar">×</button>
+      </div>
+      <button class="new-chat-row" id="newChat"><span>＋ New conversation</span><small>⌘ K</small></button>
+      <div class="history" id="history"><p class="history-label">Conversations</p><p class="history-empty">Your conversations will appear here.</p></div>
+      <div class="sidebar-footer"><div class="avatar">M</div><div class="profile-copy"><strong>My workspace</strong><span>Personal</span></div></div>
+    </aside>
+
+    <section class="main">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="openSidebar" aria-label="Open navigation">☰</button>
+        <div class="model"><span class="model-dot"></span>Morrow <span class="model-light">Assist</span></div>
+        <span class="local-label">Local history</span>
+      </header>
+
+      <div class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-kicker"><span class="kicker-line"></span>A little room to think<span class="kicker-line"></span></div>
+          <h1>Good questions<br><em>go places.</em></h1>
+          <p class="welcome-copy">Bring the half-formed thought, the big task, or the thing you just want to understand.</p>
+          <div class="starter-grid">
+            <button class="starter" data-prompt="Help me think through an idea I'm stuck on."><span class="starter-icon">✳</span><strong>Untangle an idea</strong><small>Help me think through an idea I'm stuck on.</small><span class="starter-arrow">↗</span></button>
+            <button class="starter" data-prompt="Help me write a clear, thoughtful email about…"><span class="starter-icon">↗</span><strong>Write something</strong><small>Help me write a clear, thoughtful email about…</small><span class="starter-arrow">↗</span></button>
+            <button class="starter" data-prompt="Explain a tricky concept in a simple way."><span class="starter-icon">⌘</span><strong>Learn a concept</strong><small>Explain a tricky concept in a simple way.</small><span class="starter-arrow">↗</span></button>
+            <button class="starter" data-prompt="Help me make a realistic plan for my week."><span class="starter-icon">◌</span><strong>Make a plan</strong><small>Help me make a realistic plan for my week.</small><span class="starter-arrow">↗</span></button>
+          </div>
+          <div class="welcome-note">✦ Thoughtful answers, one conversation at a time.</div>
+        </div>
+        <div class="message-list" id="messages" hidden></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="error" id="error" hidden></div>
+        <form class="composer" id="composer">
+          <textarea id="draft" rows="1" placeholder="Ask anything, or start with a thought..." aria-label="Message Morrow"></textarea>
+          <div class="composer-bottom"><div class="send-group"><span class="model-tag">Assist</span><button class="send-button" id="send" type="submit" disabled aria-label="Send message">↑</button></div></div>
+        </form>
+        <p class="disclaimer">Morrow can make mistakes. Check important information.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const storageKey = "morrow-conversations";
+    let conversations = loadConversations();
+    let selectedId = null;
+    let sending = false;
+
+    const welcome = document.getElementById("welcome");
+    const messageList = document.getElementById("messages");
+    const draft = document.getElementById("draft");
+    const send = document.getElementById("send");
+    const error = document.getElementById("error");
+    const history = document.getElementById("history");
+    const sidebar = document.getElementById("sidebar");
+    const scrim = document.getElementById("scrim");
+
+    function loadConversations() {
+      try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); }
+      catch { return []; }
+    }
+
+    function save() { localStorage.setItem(storageKey, JSON.stringify(conversations)); }
+    function activeConversation() { return conversations.find(item => item.id === selectedId) || null; }
+
+    function renderHistory() {
+      history.innerHTML = '<p class="history-label">Conversations</p>';
+      if (!conversations.length) {
+        history.insertAdjacentHTML("beforeend", '<p class="history-empty">Your conversations will appear here.</p>');
+        return;
+      }
+      conversations.forEach(conversation => {
+        const button = document.createElement("button");
+        button.className = "history-item" + (conversation.id === selectedId ? " active" : "");
+        button.textContent = conversation.title;
+        button.title = conversation.title;
+        button.onclick = () => { selectedId = conversation.id; closeSidebar(); render(); };
+        history.appendChild(button);
+      });
+    }
+
+    function escapeHtml(value) {
+      const node = document.createElement("div");
+      node.textContent = value;
+      return node.innerHTML;
+    }
+
+    function renderMessages() {
+      const active = activeConversation();
+      welcome.hidden = Boolean(active?.messages.length);
+      messageList.hidden = !active?.messages.length;
+      if (!active?.messages.length) return;
+
+      messageList.innerHTML = active.messages.map(message => {
+        if (message.role === "user") return '<div class="user-row"><div class="user-message">' + escapeHtml(message.content) + '</div></div>';
+        return '<div class="assistant-row"><div class="assistant-mark"></div><div class="assistant-content"><div class="message-text">' + escapeHtml(message.content) + '</div></div></div>';
+      }).join("");
+
+      if (sending) messageList.insertAdjacentHTML("beforeend", '<div class="assistant-row"><div class="assistant-mark"></div><div class="assistant-content"><div class="thinking"><span></span><span></span><span></span></div></div></div>');
+      messageList.scrollIntoView({ behavior:"smooth", block:"end" });
+    }
+
+    function render() { renderHistory(); renderMessages(); }
+
+    function newChat() {
+      selectedId = null;
+      draft.value = "";
+      resizeDraft();
+      error.hidden = true;
+      closeSidebar();
+      render();
+      draft.focus();
+    }
+
+    function makePreviewReply(prompt) {
+      const lower = prompt.toLowerCase();
+      if (lower.includes("email") || lower.includes("write")) return "Here is a clear starting point:\n\nSubject: A quick update\n\nHi,\n\nI wanted to share a brief update and outline the next steps. Please let me know if you would like me to adjust the direction or add any details.\n\nBest,\n[Your name]";
+      if (lower.includes("plan") || lower.includes("week")) return "Let’s make the plan realistic:\n\n1. Choose three outcomes that matter most this week.\n2. Put the hardest task into your clearest 60–90 minute block.\n3. Leave one flexible block for interruptions.\n4. Finish each day with a five-minute reset for tomorrow.\n\nAdd a few constraints or priorities and I can turn this into a specific schedule.";
+      if (lower.includes("explain") || lower.includes("concept")) return "The simplest way to understand it is to separate the idea into three parts: what it is, why it is useful, and where it can fail. Then use one concrete example to connect those parts.\n\nTell me the concept and I’ll explain it in plain language.";
+      return "Let’s separate the question into what is known, what is uncertain, and what you can test next. Start with the clearest part: what outcome do you want, and what is currently making the decision difficult?";
+    }
+
+    async function sendMessage() {
+      const content = draft.value.trim();
+      if (!content || sending) return;
+
+      sending = true;
+      send.disabled = true;
+      error.hidden = true;
+      draft.value = "";
+      resizeDraft();
+
+      const now = Date.now();
+      let conversation = activeConversation();
+      if (!conversation) {
+        conversation = { id:crypto.randomUUID(), title:content.slice(0,42), updatedAt:now, messages:[] };
+        conversations.unshift(conversation);
+        selectedId = conversation.id;
+      }
+
+      conversation.messages.push({ id:crypto.randomUUID(), role:"user", content });
+      conversation.updatedAt = now;
+      conversation.messages.push({ id:crypto.randomUUID(), role:"assistant", content:"" });
+      save();
+      render();
+
+      await new Promise(resolve => setTimeout(resolve, 650));
+      conversation = activeConversation();
+      const assistant = conversation.messages.at(-1);
+      assistant.content = makePreviewReply(content);
+      conversation.updatedAt = Date.now();
+      save();
+      sending = false;
+      send.disabled = !draft.value.trim();
+      render();
+      draft.focus();
+    }
+
+    function resizeDraft() {
+      draft.style.height = "auto";
+      draft.style.height = Math.min(draft.scrollHeight,160) + "px";
+      send.disabled = sending || !draft.value.trim();
+    }
+
+    function closeSidebar() { sidebar.classList.remove("open"); scrim.classList.remove("open"); }
+
+    document.getElementById("newChat").onclick = newChat;
+    document.getElementById("openSidebar").onclick = () => { sidebar.classList.add("open"); scrim.classList.add("open"); };
+    document.getElementById("closeSidebar").onclick = closeSidebar;
+    scrim.onclick = closeSidebar;
+    draft.oninput = resizeDraft;
+    draft.onkeydown = event => {
+      if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); }
+    };
+    document.getElementById("composer").onsubmit = event => { event.preventDefault(); sendMessage(); };
+    document.querySelectorAll(".starter").forEach(button => {
+      button.onclick = () => { draft.value = button.dataset.prompt; resizeDraft(); draft.focus(); };
+    });
+    window.addEventListener("keydown", event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); newChat(); }
+    });
+
+    render();
+  </script>
 </body>
 </html>
